@@ -115,7 +115,7 @@ export default function DeadAir404Client() {
 
   // Start tuned to 404.0 kHz ("404.0 kHz — Carrier signal lost")
   const [tuning, setTuning] = useState<number>(DEAD_FREQ);
-  const [soundEnabled, setSoundEnabled] = useState<boolean>(false);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
 
   const scaleRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ startX: number; startFreq: number } | null>(null);

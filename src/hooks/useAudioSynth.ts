@@ -156,11 +156,30 @@ export function useAudioSynth({ enabled, frequency, signalStrength }: AudioSynth
     if (enabled) {
       initAudio();
       const ctx = ctxRef.current;
-      if (ctx) {
+      if (!ctx) return;
+
+      const tryResume = () => {
         if (ctx.state === "suspended") {
-          void ctx.resume();
+          void ctx.resume().then(() => {
+            masterGainRef.current?.gain.setTargetAtTime(0.06, ctx.currentTime, 0.08);
+          });
+        } else {
+          masterGainRef.current?.gain.setTargetAtTime(0.06, ctx.currentTime, 0.08);
         }
-        masterGainRef.current?.gain.setTargetAtTime(0.06, ctx.currentTime, 0.08);
+      };
+
+      tryResume();
+
+      if (ctx.state === "suspended") {
+        const events = ["pointerdown", "keydown", "touchstart"] as const;
+        const onFirstGesture = () => {
+          tryResume();
+          events.forEach((ev) => window.removeEventListener(ev, onFirstGesture));
+        };
+        events.forEach((ev) => window.addEventListener(ev, onFirstGesture, { passive: true }));
+        return () => {
+          events.forEach((ev) => window.removeEventListener(ev, onFirstGesture));
+        };
       }
     } else if (ctxRef.current) {
       const ctx = ctxRef.current;
