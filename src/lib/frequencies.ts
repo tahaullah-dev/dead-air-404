@@ -269,3 +269,62 @@ export function getSignoff(freq: number): SignoffEntry {
 export function formatFreq(freq: number): string {
   return freq.toFixed(1) + " kHz";
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// EASTER EGG HELPERS
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * EGG 4 — Restricted-path detector.
+ * Certain URL patterns trigger a special "we see you" log entry instead of
+ * the standard signal autopsy.
+ */
+const RESTRICTED_PATTERNS: Array<{ pattern: RegExp; label: string }> = [
+  { pattern: /\/etc\/passwd/i,       label: "/etc/passwd" },
+  { pattern: /\/etc\/shadow/i,       label: "/etc/shadow" },
+  { pattern: /\/admin/i,             label: "/admin" },
+  { pattern: /\/wp-admin/i,          label: "/wp-admin" },
+  { pattern: /\/\.env/i,             label: "/.env" },
+  { pattern: /\/config/i,            label: "/config" },
+  { pattern: /\/\.git/i,             label: "/.git" },
+  { pattern: /\/phpmyadmin/i,        label: "/phpmyadmin" },
+  { pattern: /\/login/i,             label: "/login" },
+];
+
+export function getRestrictedPathLabel(pathname: string): string | null {
+  for (const { pattern, label } of RESTRICTED_PATTERNS) {
+    if (pattern.test(pathname)) return label;
+  }
+  return null;
+}
+
+/** EGG 2 — The Edge transcript for 499.9 kHz */
+export const EDGE_SIGNOFF: SignoffEntry = {
+  timecode: "00:00:00 UTC",
+  band: "499.9 kHz // BEYOND THE BAND EDGE",
+  transcript:
+    '"...you have swept past the last calibrated mark on the dial. Beyond 499.9 there is no registered spectrum — only thermal noise from the atmosphere and the faint hiss of cosmic background radiation. Turn back, operator."',
+};
+
+/** EGG 1 — Konami Code classified intercept */
+export const KONAMI_INTERCEPT = {
+  timecode: "CLASSIFIED // EYES ONLY",
+  band: "GOVERNMENT INTERCEPT — SIGNAL INTELLIGENCE DIVISION",
+  lines: [
+    "RE: ANOMALOUS CARRIER ACTIVITY ON 404.0 kHz",
+    "",
+    "Analyst note: At 03:17 UTC an unscheduled transmission was detected",
+    "on the W-404 carrier. The broadcast contained no voice content —",
+    "only a repeating CW fragment that field operators transcribed as:",
+    "",
+    '    "· · ·  — — —  · · ·  ·——  ·——  ·——"',
+    '    (Decoded: S O S   W   W   W)',
+    "",
+    "Station W-404 has been off-air since the incident. All relay",
+    "directories beyond the root tower remain silent. The source of",
+    "the final transmission was never formally identified.",
+    "",
+    "This record is retained for archival purposes only.",
+    "SIGNAL INTELLIGENCE DIVISION // FILE: W404-INTERCEPT-030127",
+  ],
+};

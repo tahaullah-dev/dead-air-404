@@ -16,6 +16,9 @@ import {
   computeCharDiff,
   getSignoff,
   formatFreq,
+  getRestrictedPathLabel,
+  EDGE_SIGNOFF,
+  KONAMI_INTERCEPT,
   Station,
 } from "@/lib/frequencies";
 
@@ -117,6 +120,22 @@ export default function DeadAir404Client() {
   const [tuning, setTuning] = useState<number>(DEAD_FREQ);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
 
+  // ── Easter Egg State ────────────────────────────────────────────────────────
+  // EGG 1: Konami Code — ↑↑↓↓←→←→BA
+  const [konamiVisible, setKonamiVisible] = useState(false);
+  const konamiSeqRef = useRef<string[]>([]);
+  const KONAMI_CODE = ["ArrowUp","ArrowUp","ArrowDown","ArrowDown","ArrowLeft","ArrowRight","ArrowLeft","ArrowRight","b","a"];
+
+  // EGG 3: W-404 callsign click counter (4 clicks → Morse blink)
+  const [callsignClicks, setCallsignClicks] = useState(0);
+  const [morseActive, setMorseActive] = useState(false);
+  const callsignTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // EGG 5: Idle timer — 90 s without touching the dial
+  const [operatorAbsent, setOperatorAbsent] = useState(false);
+  const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // ───────────────────────────────────────────────────────────────────────────
+
   const scaleRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ startX: number; startFreq: number } | null>(null);
   const autoLockTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -144,6 +163,59 @@ export default function DeadAir404Client() {
         (pathSegments[pathSegments.length - 1]?.length ?? 0) >= 5));
   const survivingParent = findSurvivingParent(pathname);
   const signoff = getSignoff(tuning);
+
+  // ── Easter Egg Derived State ────────────────────────────────────────────────
+  // EGG 2: 499.9 kHz "The Edge"
+  const isAtEdge = tuning >= 499.8;
+
+  // EGG 4: Restricted path detection
+  const restrictedLabel = getRestrictedPathLabel(pathname);
+
+  // EGG 1: Konami Code keyboard listener
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const seq = konamiSeqRef.current;
+      seq.push(e.key);
+      if (seq.length > KONAMI_CODE.length) seq.shift();
+      if (seq.join(",") === KONAMI_CODE.join(",")) {
+        setKonamiVisible(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // EGG 3: Callsign click handler — 4 rapid clicks triggers Morse blink
+  const handleCallsignClick = useCallback(() => {
+    if (callsignTimerRef.current) clearTimeout(callsignTimerRef.current);
+    setCallsignClicks((n) => {
+      const next = n + 1;
+      if (next >= 4) {
+        setMorseActive(true);
+        callsignTimerRef.current = setTimeout(() => setMorseActive(false), 6000);
+        return 0;
+      }
+      callsignTimerRef.current = setTimeout(() => setCallsignClicks(0), 1200);
+      return next;
+    });
+  }, []);
+
+  // EGG 5: Idle timer — reset on any tuning interaction
+  const resetIdleTimer = useCallback(() => {
+    setOperatorAbsent(false);
+    if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+    idleTimerRef.current = setTimeout(() => setOperatorAbsent(true), 90_000);
+  }, []);
+
+  useEffect(() => {
+    resetIdleTimer();
+    return () => {
+      if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // ───────────────────────────────────────────────────────────────────────────
 
   const lostTail =
     survivingParent.path === "/"
@@ -174,8 +246,9 @@ export default function DeadAir404Client() {
       stopAutoLock();
       const clamped = Math.round(Math.max(400, Math.min(499.9, val)) * 10) / 10;
       setTuning(clamped);
+      resetIdleTimer();
     },
-    [stopAutoLock]
+    [stopAutoLock, resetIdleTimer]
   );
 
   useEffect(() => {
@@ -340,12 +413,22 @@ export default function DeadAir404Client() {
 
             <span
               style={{
-                color: "var(--col-bone)",
+                color: morseActive ? "var(--col-phosphor)" : "var(--col-bone)",
                 fontSize: "12px",
                 fontWeight: 700,
                 overflowWrap: "break-word",
                 minWidth: 0,
+                cursor: "pointer",
+                userSelect: "none",
+                animation: morseActive ? "morse-blink 0.4s step-end infinite" : "none",
+                transition: "color 0.2s",
               }}
+              onClick={handleCallsignClick}
+              title="· · ·  — — —  · · ·"
+              aria-label="Station W-404 callsign"
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") handleCallsignClick(); }}
             >
               STATION W-404 {"//"} FINAL TRANSMISSION RECEIVER
             </span>
@@ -1244,9 +1327,250 @@ export default function DeadAir404Client() {
                   ))}
               </div>
             </div>
+
+            {/* ── EGG 2: 499.9 kHz "The Edge" ──────────────────────────── */}
+            {isAtEdge && (
+              <div
+                role="status"
+                aria-live="polite"
+                style={{
+                  margin: "0 var(--sp-5) var(--sp-4)",
+                  background: "#0a0a0f",
+                  border: "1px solid #34D399",
+                  borderRadius: "var(--r-md)",
+                  padding: "var(--sp-3)",
+                  boxShadow: "0 0 12px rgba(52,211,153,0.15)",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    color: "#34D399",
+                    fontSize: "10px",
+                    fontFamily: "var(--font-mono)",
+                    fontWeight: 700,
+                    marginBottom: "var(--sp-1)",
+                  }}
+                >
+                  <span>{EDGE_SIGNOFF.band}</span>
+                  <span>{EDGE_SIGNOFF.timecode}</span>
+                </div>
+                <p
+                  style={{
+                    fontFamily: "var(--font-serif)",
+                    color: "#34D399",
+                    fontSize: "12px",
+                    lineHeight: 1.6,
+                    margin: 0,
+                  }}
+                >
+                  {EDGE_SIGNOFF.transcript}
+                </p>
+              </div>
+            )}
+
+            {/* ── EGG 4: Restricted path "we see you" ───────────────────── */}
+            {restrictedLabel && (
+              <div
+                role="status"
+                aria-live="assertive"
+                style={{
+                  margin: "0 var(--sp-5) var(--sp-4)",
+                  background: "var(--col-red-bg)",
+                  border: "1px solid var(--col-red-ink)",
+                  borderRadius: "var(--r-md)",
+                  padding: "var(--sp-3)",
+                }}
+              >
+                <div
+                  style={{
+                    color: "var(--col-red-ink)",
+                    fontFamily: "var(--font-mono)",
+                    fontSize: "10px",
+                    fontWeight: 700,
+                    marginBottom: "var(--sp-1)",
+                    letterSpacing: "0.08em",
+                  }}
+                >
+                  ⚠ RESTRICTED FREQUENCY DETECTED
+                </div>
+                <p
+                  style={{
+                    fontFamily: "var(--font-mono)",
+                    color: "var(--col-bone)",
+                    fontSize: "12px",
+                    lineHeight: 1.6,
+                    margin: 0,
+                  }}
+                >
+                  We see what you were looking for, operator.
+                  <br />
+                  <span style={{ color: "var(--col-red-ink)" }}>
+                    {restrictedLabel}
+                  </span>{" "}
+                  is not a broadcast directory on the W-404 network.
+                  <br />
+                  This is not that kind of station.
+                </p>
+              </div>
+            )}
+
+            {/* ── EGG 5: Operator absent ────────────────────────────────── */}
+            {operatorAbsent && (
+              <div
+                role="status"
+                aria-live="polite"
+                style={{
+                  margin: "0 var(--sp-5) var(--sp-4)",
+                  background: "var(--col-panel)",
+                  border: "1px dashed var(--col-amber)",
+                  borderRadius: "var(--r-md)",
+                  padding: "var(--sp-3)",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    color: "var(--col-amber)",
+                    fontFamily: "var(--font-mono)",
+                    fontSize: "10px",
+                    fontWeight: 700,
+                    marginBottom: "var(--sp-1)",
+                  }}
+                >
+                  <span>AUTO-LOG // OPERATOR IDLE</span>
+                  <span>03:17 UTC</span>
+                </div>
+                <p
+                  style={{
+                    fontFamily: "var(--font-serif)",
+                    color: "var(--col-secondary)",
+                    fontSize: "12px",
+                    lineHeight: 1.6,
+                    margin: 0,
+                  }}
+                >
+                  &ldquo;Operator absent. Carrier holding at{" "}
+                  <span
+                    style={{
+                      fontFamily: "var(--font-mono)",
+                      color: "var(--col-amber)",
+                    }}
+                  >
+                    {formatFreq(tuning)}
+                  </span>
+                  . Logbook entry auto-filed. Station W-404 will continue
+                  broadcasting until the transmitter is reclaimed.&rdquo;
+                </p>
+              </div>
+            )}
           </aside>
         </main>
       </div>
+
+      {/* ── EGG 1: Konami Code — Classified Intercept Overlay ─────────────── */}
+      {konamiVisible && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Classified government intercept"
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.88)",
+            zIndex: 999,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "var(--sp-5)",
+          }}
+          onClick={() => setKonamiVisible(false)}
+        >
+          <div
+            style={{
+              maxWidth: "540px",
+              width: "100%",
+              background: "#0a0a0a",
+              border: "1px solid #B91C1C",
+              borderRadius: "var(--r-md)",
+              padding: "var(--sp-5)",
+              boxShadow: "0 0 40px rgba(185,28,28,0.3)",
+              fontFamily: "var(--font-mono)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                color: "#B91C1C",
+                fontSize: "10px",
+                fontWeight: 700,
+                letterSpacing: "0.12em",
+                marginBottom: "var(--sp-3)",
+                borderBottom: "1px solid #B91C1C",
+                paddingBottom: "var(--sp-2)",
+                display: "flex",
+                justifyContent: "space-between",
+              }}
+            >
+              <span>⬛ {KONAMI_INTERCEPT.band}</span>
+              <span>{KONAMI_INTERCEPT.timecode}</span>
+            </div>
+            <div
+              style={{
+                color: "var(--col-bone)",
+                fontSize: "11px",
+                lineHeight: 1.75,
+              }}
+            >
+              {KONAMI_INTERCEPT.lines.map((line, i) =>
+                line === "" ? (
+                  <br key={i} />
+                ) : (
+                  <div key={i} style={{ whiteSpace: "pre" }}>
+                    {line}
+                  </div>
+                )
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setKonamiVisible(false)}
+              style={{
+                marginTop: "var(--sp-4)",
+                background: "transparent",
+                border: "1px solid #B91C1C",
+                color: "#B91C1C",
+                fontFamily: "var(--font-mono)",
+                fontSize: "11px",
+                padding: "6px 16px",
+                borderRadius: "var(--r-sm)",
+                cursor: "pointer",
+                fontWeight: 700,
+              }}
+            >
+              [ CLOSE INTERCEPT // EYES ONLY ]
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── EGG 3: Morse blink — global style injection ───────────────────── */}
+      {morseActive && (
+        <style>{`
+          @keyframes morse-blink {
+            0%, 100% { opacity: 1; }
+            12%  { opacity: 0.1; }
+            25%  { opacity: 1; }
+            37%  { opacity: 0.1; }
+            50%  { opacity: 1; }
+            62%  { opacity: 0.1; }
+            75%  { opacity: 1; }
+            87%  { opacity: 0.1; }
+          }
+        `}</style>
+      )}
     </>
   );
 }
