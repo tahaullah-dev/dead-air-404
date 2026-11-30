@@ -217,6 +217,73 @@ Built for the **[haX.baby 404 Hackathon](https://hax.baby)** under the official 
 
 ---
 
+## 🕵️ Hidden Easter Eggs
+
+The receiver holds secrets. Find them all.
+
+> *Hints below — but discovering them blind is half the experience.*
+
+<details>
+<summary><strong>🎮 EGG 1 — Classified Intercept</strong> &nbsp;·&nbsp; <em>keyboard</em></summary>
+
+Type the **Konami Code** anywhere on the page:
+
+```
+↑  ↑  ↓  ↓  ←  →  ←  →  B  A
+```
+
+A full-screen classified **Government Intercept memo** slides in — stamped `EYES ONLY`, detailing an anomalous CW signal detected on 404.0 kHz before Station W-404 went dark. The decoded fragment reads `S O S   W   W   W`. The source was never formally identified.
+
+</details>
+
+<details>
+<summary><strong>📡 EGG 2 — Beyond the Band Edge</strong> &nbsp;·&nbsp; <em>tuning dial</em></summary>
+
+Sweep the dial all the way to the last calibrated mark: **499.9 kHz**.
+
+The right panel shifts to phosphor green and a final sign-off appears:
+
+> *"You've gone past the edge of the band. Beyond 499.9 there is no registered spectrum — only thermal noise from the atmosphere and the faint hiss of cosmic background radiation. Turn back, operator."*
+
+</details>
+
+<details>
+<summary><strong>🔵 EGG 3 — Morse Callsign</strong> &nbsp;·&nbsp; <em>header</em></summary>
+
+Click the **`STATION W-404 // FINAL TRANSMISSION RECEIVER`** callsign text in the header **4 times in rapid succession**.
+
+The callsign blinks in Morse code rhythm for 6 seconds — the station title itself becomes the hidden transmission.
+
+</details>
+
+<details>
+<summary><strong>⚠️ EGG 4 — Restricted Frequencies</strong> &nbsp;·&nbsp; <em>URL bar</em></summary>
+
+Navigate to certain paths that have no place in a broadcast network:
+
+`/admin` · `/etc/passwd` · `/.env` · `/login` · `/wp-admin` · `/config` · `/.git` · `/phpmyadmin`
+
+A red-bordered panel appears in the log:
+
+> *"We see what you were looking for, operator. This is not that kind of station."*
+
+</details>
+
+<details>
+<summary><strong>💤 EGG 5 — Operator Absent</strong> &nbsp;·&nbsp; <em>inactivity</em></summary>
+
+Leave the dial completely untouched for **90 seconds**.
+
+The logbook auto-files an amber entry:
+
+> *"Operator absent. Carrier holding at [freq]. Station W-404 will continue broadcasting until the transmitter is reclaimed."*
+
+Touch the dial to dismiss.
+
+</details>
+
+---
+
 ## 🔍 Keyboard & Accessibility
 
 - Full keyboard navigation: `Tab`, arrow keys, `Enter`
