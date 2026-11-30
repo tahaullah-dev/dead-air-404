@@ -33,6 +33,27 @@
 
 ---
 
+## 📻 Table of Contents
+
+- [📡 Signal Overview](#-signal-overview)
+- [🎚️ The Console](#️-the-console)
+- [✦ Features](#-features)
+  - [🌊 Live CRT Oscilloscope](#-live-crt-oscilloscope)
+  - [📻 Interactive Shortwave Tuning Dial](#-interactive-shortwave-tuning-dial)
+  - [🔴 Signal Autopsy](#-signal-autopsy--red-ink-broadcast-log)
+  - [📼 Atmospheric Sign-Off Transcripts](#-atmospheric-sign-off-transcripts)
+  - [📂 Session Intercepted-Frequencies Logbook](#-session-intercepted-frequencies-logbook)
+  - [🔊 Web Audio Shortwave Synth](#-web-audio-shortwave-synth--on-by-default)
+- [🏗️ How It Works](#️-how-it-works)
+- [🎨 Design System](#-design-system)
+- [🧰 Stack](#-stack)
+- [🚀 Run Locally](#-run-locally)
+- [📋 Hackathon Context](#-hackathon-context)
+- [🕵️ Hidden Easter Eggs](#️-hidden-easter-eggs)
+- [🔍 Keyboard & Accessibility](#-keyboard--accessibility)
+
+---
+
 ## 📡 Signal Overview
 
 A missing URL is not an error. It is a **lost carrier frequency**.
